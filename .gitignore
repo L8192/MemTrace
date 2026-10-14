@@ -1,0 +1,53 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### 运行期数据（SQLite 库、app-config.properties 明文 API Key、日志） ###
+/data/
+
+### 构建产物（由 scripts/build-*.ps1 生成，不提交） ###
+/dist/
+frontend/dist/
+frontend/node_modules/
+src/main/resources/static/
+
+### 本机临时资料（压缩包、答辩/学习文档、截图、试跑目录） ###
+/_local-only/
+/.screenshots/
+/.tmp-clean-test/
+*.zip
+*.log
+
+### 前端脚手架自带文件与本机笔记 ###
+/frontend/README.md
+/frontend/run.txt

@@ -1,0 +1,87 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    # 数据目录可用 -Dphoto.data-dir=绝对路径 或环境变量 PHOTOOO_DATA_DIR 覆盖（打包后默认是 jar 同级的 ./data）
+    url: jdbc:sqlite:${photo.data-dir:./data}/photo-album.db
+    driver-class-name: org.sqlite.JDBC
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 100MB
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          # 静态资源每次重新验证：避免浏览器缓存旧的 index.html 后，新包换了资源 hash，
+          # 导致页面缺 CSS/JS（表现为只剩一个巨大图标）
+          no-cache: true
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+#    日志输出SQL
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+      table-prefix: ""
+
+clip:
+  top-k: 10
+  text-similarity-threshold: 0.39
+  image-similarity-threshold: 0.69
+  recognizability-threshold: 0.30
+  agent-candidate-limit: 50
+  # CLIP 服务地址；便携版可用环境变量 CLIP_SERVICE_URL 指向实际端口
+  service-url: ${CLIP_SERVICE_URL:http://127.0.0.1:8000}
+  # 向量索引队列（状态存在 photos.vector_status，重启会继续索引剩余的图片）
+  # 编码线程数；每个线程并发请求 CLIP 服务
+  pool-size: 4
+  # 有界队列容量：满了以后由调度线程自己执行，不会触发拒绝策略
+  queue-capacity: 20
+  # 每轮从数据库领取的待索引照片数量
+  batch-size: 10
+  # 轮询间隔（毫秒）
+  poll-interval-ms: 5000
+
+ocr:
+  # 是否启用 OCR（关闭后调度器不再领取 pending 照片，新扫描的照片会标记为 skipped）
+  enabled: true
+  # OCR 线程池核心线程数；每个线程各自持有一个 RapidOCR 实例
+  pool-size: 2
+  # 有界队列容量：满了以后由调度线程自己执行，不会触发拒绝策略
+  queue-capacity: 20
+  # 每轮从数据库领取的待识别照片数量
+  batch-size: 10
+  # 轮询间隔（毫秒）；任务状态存库，重启后会继续识别剩余照片
+  poll-interval-ms: 5000
+
+agent:
+  # 智谱 OpenAI 兼容接口
+  base-url: https://open.bigmodel.cn/api/paas/v4/
+  model: glm-4-flash
+  # 在此填入你的智谱 API Key，留空则 Agent 功能不可用（前端会显示引导）
+  # 打包分发时请用环境变量 AGENT_API_KEY 注入，或在「设置」页填写（写入 data/app-config.properties）
+  api-key: ${AGENT_API_KEY:}
+  # 视觉模型：打详细标签时逐张看图识别。对话模型若为 DeepSeek 等不支持视觉的提供方，
+  # 这里可单独指向智谱；api-key 留空则复用上面的 agent.api-key
+  vision:
+    base-url: https://open.bigmodel.cn/api/paas/v4/
+    model: glm-4v-flash
+    # 视觉模型 Key：优先用环境变量 VISION_API_KEY，或在「设置」页填写
+    api-key: ${VISION_API_KEY:}
+
+logging:
+  level:
+    # 1. 全局级别：所有未被单独指定的日志，都按这个级别处理
+    root: INFO
+    # 2. 包级别：只设置你自己项目的包（推荐，避免框架日志过多）
+#    com.yourpackage: DEBUG
+    # 3. 类级别：最精确的控制，只针对某个特定的类
+    com.photo.service.SearchServiceService: WARN
