@@ -1,0 +1,63 @@
+@echo off
+setlocal
+title 搜忆迹 MemTrace 安装
+cd /d "%~dp0"
+
+set "SRC=%~dp0payload"
+if not exist "%SRC%\MemTrace.exe" (
+  echo [错误] 找不到安装文件：payload\MemTrace.exe
+  echo        请确认解压完整后，再双击本文件。
+  pause
+  exit /b 1
+)
+
+set "TARGET=%LOCALAPPDATA%\Programs\MemTrace"
+
+echo ==========================================
+echo   搜忆迹 MemTrace 安装程序
+echo ==========================================
+echo.
+echo   安装目录：%TARGET%
+echo   数据目录：%LOCALAPPDATA%\MemTrace\data
+echo.
+echo   安装到当前用户目录，不需要管理员权限。
+echo.
+choice /c YN /m "确认安装"
+if errorlevel 2 (
+  echo 已取消安装。
+  pause
+  exit /b 0
+)
+
+echo.
+echo 正在复制程序文件（约 1.8 GB），请耐心等待……
+if not exist "%TARGET%" mkdir "%TARGET%"
+robocopy "%SRC%" "%TARGET%" /E /MT:8 /NFL /NDL /NJH /NJS /NP
+if errorlevel 8 (
+  echo.
+  echo [错误] 复制失败。请检查磁盘空间，或把本文件夹移到本地磁盘后重试。
+  pause
+  exit /b 1
+)
+
+echo.
+echo 正在创建快捷方式……
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$dir = Join-Path $env:LOCALAPPDATA 'Programs\MemTrace'; $exe = Join-Path $dir 'MemTrace.exe'; $launcher = Join-Path $dir 'Start-MemTrace.bat'; if (-not (Test-Path $exe)) { exit 1 }; $w = New-Object -ComObject WScript.Shell; foreach ($d in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) { if (-not (Test-Path $d)) { continue }; $lnk = Join-Path $d '搜忆迹.lnk'; $s = $w.CreateShortcut($lnk); $s.TargetPath = $launcher; $s.WorkingDirectory = $dir; $s.IconLocation = $exe; $s.Description = '搜忆迹 MemTrace - 本地 AI 相册'; $s.Save() }"
+
+echo.
+echo 安装完成！
+echo   桌面快捷方式：搜忆迹
+echo   卸载方式：重新运行本安装包里的 uninstall.bat
+echo.
+choice /c YN /m "现在启动搜忆迹"
+if errorlevel 2 (
+  echo 稍后可从桌面快捷方式启动。
+  pause
+  exit /b 0
+)
+
+rem 用 Start-MemTrace.bat 启动：它负责先拉起 CLIP 服务，再启动主程序
+start "" "%TARGET%\Start-MemTrace.bat"
+echo 正在启动，首次启动需要加载 AI 模型，浏览器稍后会自动打开。
+ping -n 4 127.0.0.1 >nul
+exit /b 0

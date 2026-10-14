@@ -1,0 +1,8 @@
+' Launch a program without showing its window (style 0 = hidden).
+' Usage: wscript //nologo hide-run.vbs "<program path>" [working directory]
+Option Explicit
+Dim sh, cmd
+If WScript.Arguments.Count = 0 Then WScript.Quit 1
+Set sh = CreateObject("WScript.Shell")
+If WScript.Arguments.Count > 1 Then sh.CurrentDirectory = WScript.Arguments(1)
+sh.Run Chr(34) & WScript.Arguments(0) & Chr(34), 0, False

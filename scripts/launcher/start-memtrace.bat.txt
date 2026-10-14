@@ -1,0 +1,77 @@
+@echo off
+setlocal EnableExtensions EnableDelayedExpansion
+cd /d "%~dp0"
+title 搜忆迹 - 正在启动
+
+echo ==========================================
+echo   搜忆迹 正在启动中，请稍候...
+echo ==========================================
+echo.
+
+if not exist "data" mkdir "data"
+
+rem Hide helper: launches a program with no visible window.
+set "HIDE=%~dp0hide-run.vbs"
+if not exist "%HIDE%" goto start_plain
+
+rem 1/2 CLIP service, hidden. Skip if 8000 is already in use.
+netstat -an | findstr /c:":8000 " | findstr /i "LISTENING" >nul
+if not errorlevel 1 goto clip_ok
+echo [1/2] 启动 CLIP 模型服务（后台运行）...
+wscript //nologo "%HIDE%" "%~dp0app\clip\run.bat"
+
+rem Wait until 8000 is bound (usually a few seconds). Otherwise the app may race
+rem with the CLIP startup and try to spawn a second copy on the same port.
+set "CT=0"
+:wait_clip
+netstat -an | findstr /c:":8000 " | findstr /i "LISTENING" >nul
+if not errorlevel 1 goto clip_ok
+set /a CT+=1
+if !CT! GEQ 15 goto clip_ok
+ping -n 2 127.0.0.1 >nul
+goto wait_clip
+
+:clip_ok
+
+rem 2/2 main program, hidden. Browser is opened by the program itself.
+echo [2/2] 启动主程序（后台运行）...
+wscript //nologo "%HIDE%" "%~dp0MemTrace.exe"
+goto wait_ready
+
+:start_plain
+rem Fallback: hide helper missing, run in minimized windows.
+echo [1/2] 启动 CLIP 模型服务...
+start "MemTrace-CLIP" /min /d "%~dp0app\clip" "%~dp0app\clip\run.bat"
+echo [2/2] 启动主程序...
+start "MemTrace" /min "%~dp0MemTrace.exe"
+
+:wait_ready
+set "TRIES=0"
+:wait_loop
+call :app_health >nul 2>&1
+if not errorlevel 1 goto ready
+set /a TRIES+=1
+if !TRIES! GEQ 40 goto timeout
+ping -n 3 127.0.0.1 >nul
+goto wait_loop
+
+:ready
+echo.
+echo ==========================================
+echo   启动完成，浏览器即将打开
+echo   地址：http://127.0.0.1:8080
+echo   停止服务：双击 stop.bat
+echo ==========================================
+timeout /t 3 /nobreak >nul
+exit /b 0
+
+:timeout
+echo.
+echo [提示] 2 分钟内主程序未就绪，请查看 data\app.log
+echo        常见原因：8080-8180 端口被占用，或被杀毒软件拦截。
+pause
+exit /b 1
+
+:app_health
+powershell -NoProfile -ExecutionPolicy Bypass -Command "foreach ($p in 8080..8085) { try { $r = Invoke-WebRequest -Uri ('http://127.0.0.1:' + $p + '/api/photos?page=1&size=1') -TimeoutSec 3 -UseBasicParsing; if ($r.StatusCode -eq 200) { exit 0 } } catch { } }; exit 1"
+exit /b %errorlevel%

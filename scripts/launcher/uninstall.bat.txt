@@ -1,0 +1,41 @@
+@echo off
+setlocal
+title 搜忆迹 MemTrace 卸载
+cd /d "%~dp0"
+
+set "TARGET=%LOCALAPPDATA%\Programs\MemTrace"
+
+echo ==========================================
+echo   搜忆迹 MemTrace 卸载程序
+echo ==========================================
+echo.
+choice /c YN /m "确认卸载搜忆迹"
+if errorlevel 2 (
+  echo 已取消。
+  pause
+  exit /b 0
+)
+
+echo.
+echo 正在停止运行中的程序……
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$p = Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and ( ($_.Name -eq 'MemTrace.exe') -or ($_.Name -eq 'java.exe' -and $_.CommandLine -like '*MemTrace*') -or ($_.Name -eq 'python.exe' -and $_.CommandLine -like '*uvicorn*main:app*') ) }; $p | ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop } catch { } }"
+
+echo 正在删除快捷方式……
+powershell -NoProfile -ExecutionPolicy Bypass -Command "foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) { $lnk = Join-Path $dir '搜忆迹.lnk'; if (Test-Path $lnk) { Remove-Item $lnk -Force -ErrorAction SilentlyContinue } }"
+
+echo 正在删除程序文件……
+if exist "%TARGET%" rmdir /s /q "%TARGET%"
+
+echo.
+echo 程序已卸载。
+choice /c YN /m "是否同时删除数据（照片索引、标签与配置）"
+if errorlevel 2 (
+  echo 数据已保留：%LOCALAPPDATA%\MemTrace\data
+  pause
+  exit /b 0
+)
+
+if exist "%LOCALAPPDATA%\MemTrace" rmdir /s /q "%LOCALAPPDATA%\MemTrace"
+echo 数据已删除。
+pause
+exit /b 0

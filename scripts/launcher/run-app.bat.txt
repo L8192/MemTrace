@@ -1,0 +1,12 @@
+@echo off
+cd /d "%~dp0"
+if not exist "data" mkdir "data"
+set "PORT=%~1"
+if "%PORT%"=="" set "PORT=8080"
+if not defined JAVA set "JAVA=%~dp0runtime\bin\java.exe"
+"%JAVA%" -Xmx2g -Dfile.encoding=UTF-8 -Dsun.stdout.encoding=UTF-8 -Dsun.stderr.encoding=UTF-8 -Dphoto.data-dir="%~dp0data" -jar "%~dp0Photooo.jar" --server.port=%PORT% > "%~dp0data\app.log" 2>&1
+if errorlevel 1 (
+  echo.
+  echo [错误] 主程序异常退出，详情见 data\app.log
+  pause
+)
